@@ -249,13 +249,14 @@ include __DIR__ . '/includes/header.php';
       <div class="upd-vs" style="margin:0">
         <div><small>ใช้อยู่</small><b>v<?= h(APP_VERSION) ?></b></div>
         <span>→</span>
-        <div class="<?= !empty($gr['newer']) ? 'new' : '' ?>"><small>GitHub <?= is_array($gr) && !empty($gr['latest']) ? h($gr['latest']['name'] !== '' && strpos($gr['latest']['name'], 'กิ่ง') === 0 ? $gr['latest']['name'] : 'Release ' . $gr['latest']['tag']) : ($gc['mode'] === 'branch' ? 'กิ่ง ' . h($gc['branch']) : 'ล่าสุด') ?></small><b><?= is_array($gr) && !empty($gr['latest']) ? 'v' . h($gr['latest']['version']) : '—' ?></b></div>
+        <div class="<?= !empty($gr['newer']) ? 'new' : '' ?>"><small>GitHub <?= is_array($gr) && !empty($gr['latest']) ? h($gr['latest']['tag'] === $gc['branch'] ? $gr['latest']['name'] : 'Release ' . $gr['latest']['tag']) : ($gc['mode'] === 'branch' ? 'กิ่ง ' . h($gc['branch']) : 'ล่าสุด') ?></small><b><?= is_array($gr) && !empty($gr['latest']) ? 'v' . h($gr['latest']['version']) : '—' ?></b></div>
       </div>
       <div class="git-meta">
         <div><a href="https://github.com/<?= h($gc['repo']) ?>" target="_blank" rel="noopener"><b><?= h($gc['repo']) ?></b></a>
           <?= $gc['token'] !== '' ? '<span class="badge">🔒 ใช้ Token</span>' : '' ?></div>
         <small class="muted">ตรวจล่าสุด <?= is_array($gr) && !empty($gr['at']) ? h(thai_date_full((int)$gr['at']) . ' ' . date('H:i', (int)$gr['at'])) . ' น.' : '—' ?><?= $gc['auto'] ? ' · ตรวจอัตโนมัติทุก 6 ชม.' : '' ?>
           <?php if (is_array($gr) && !empty($gr['latest']['published'])): ?> · เผยแพร่ <?= h(thai_date_full(strtotime($gr['latest']['published']))) ?><?php endif; ?></small>
+        <?php if (is_array($gr) && !empty($gr['latest']['warn'])): ?><div class="alert warn" style="margin:8px 0 0"><?= h($gr['latest']['warn']) ?></div><?php endif; ?>
         <?php if (is_array($gr) && $gr['error'] !== ''): ?><div class="alert err" style="margin:8px 0 0"><?= h($gr['error']) ?></div><?php endif; ?>
       </div>
       <div class="git-act">
@@ -279,9 +280,9 @@ include __DIR__ . '/includes/header.php';
         <input name="repo" value="<?= h($gc['repo']) ?>" placeholder="thaituk007/qM"></div>
       <div class="field"><label>ดึงเวอร์ชันจาก</label>
         <select name="mode">
-          <option value="auto" <?= $gc['mode'] === 'auto' ? 'selected' : '' ?>>อัตโนมัติ (แนะนำ) — Release ล่าสุด ถ้ายังไม่มีใช้กิ่ง</option>
+          <option value="auto" <?= $gc['mode'] === 'auto' ? 'selected' : '' ?>>อัตโนมัติ (แนะนำ) — Release ล่าสุด ถ้ายังไม่มีใช้ไฟล์ในกิ่ง</option>
           <option value="release" <?= $gc['mode'] === 'release' ? 'selected' : '' ?>>Release ล่าสุดเท่านั้น (ใช้ไฟล์แนบ mq-x.y.z.zip ถ้ามี)</option>
-          <option value="branch" <?= $gc['mode'] === 'branch' ? 'selected' : '' ?>>กิ่ง (branch) — ไฟล์ล่าสุดในกิ่ง</option>
+          <option value="branch" <?= $gc['mode'] === 'branch' ? 'selected' : '' ?>>ไฟล์ในกิ่ง (branch) — ไฟล์ mq-x.y.z.zip หรือไฟล์ VERSION</option>
         </select></div>
       <div class="field"><label>ชื่อกิ่ง (เมื่อดึงจากกิ่ง)</label><input name="branch" value="<?= h($gc['branch']) ?>" placeholder="main"></div>
       <div class="field"><label>โฟลเดอร์โปรแกรมใน repo (ถ้าไม่ได้อยู่ที่ราก เช่น mq)</label><input name="subdir" value="<?= h($gc['subdir']) ?>" placeholder="ว่าง = หาให้เอง (ราก repo หรือ mq/)"></div>
@@ -292,7 +293,11 @@ include __DIR__ . '/includes/header.php';
       <label class="check"><input type="checkbox" name="auto" value="1" <?= $gc['auto'] ? 'checked' : '' ?>> ตรวจเวอร์ชันใหม่อัตโนมัติทุก 6 ชั่วโมง และแสดงป้ายที่เมนู "อัปเดตโปรแกรม"</label>
       <div><button class="btn">บันทึกและตรวจสอบ</button></div>
     </form>
-    <p class="muted" style="font-size:13px">วิธีเผยแพร่เวอร์ชันใหม่ (ผู้พัฒนา): push โค้ด → GitHub → Releases → Draft a new release → Tag <code>v1.10.2</code> → แนบไฟล์ <code>mq-1.10.2.zip</code> → Publish · หรือเลือก "กิ่ง" แล้วแค่ push (ระบบอ่านเลขจากไฟล์ VERSION)</p>
+    <p class="muted" style="font-size:13px">วิธีเผยแพร่เวอร์ชันใหม่ (ผู้พัฒนา) เลือกแบบใดก็ได้:<br>
+      ① อัปโหลดไฟล์ <code>mq-x.y.z.zip</code> (หรือ <code>mq-x.y.z-test.zip</code>, <code>mq-x.y.z-test-HOSPCODE.zip</code>) ขึ้น repo — ระบบเลือกเลขสูงสุด แพ็กเกจ -test-HOSPCODE ใช้เฉพาะหน่วยที่ HOSPCODE ตรง<br>
+      ② สร้าง Release แท็ก <code>v1.11.1</code> แนบไฟล์ <code>mq-1.11.1.zip</code><br>
+      ③ push ซอร์สโค้ดทั้งโฟลเดอร์ (ระบบอ่านเลขจากไฟล์ VERSION)<br>
+      เครื่องรุ่นเต็มยังเป็นรุ่นเต็ม เครื่องรุ่นทดสอบยังเป็นรุ่นทดสอบ ไม่ว่าจะอัปเดตด้วยแพ็กเกจแบบไหน</p>
   </details>
 </div>
 
