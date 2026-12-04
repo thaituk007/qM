@@ -1,0 +1,5 @@
+# ไม่ส่งข้อมูลจริงของหน่วยบริการขึ้น GitHub
+data/*
+!data/.htaccess
+logs/*
+!logs/.htaccess
